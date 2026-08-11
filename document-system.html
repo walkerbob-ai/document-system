@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام إدارة الوثائق</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Cairo', Arial, sans-serif;
+    background: #f0f4f8;
+    color: #1a2a3a;
+    min-height: 100vh;
+    padding: 24px 16px;
+  }
+
+  .header {
+    background: linear-gradient(135deg, #1a3a5c 0%, #2d6a9f 100%);
+    color: white;
+    padding: 28px 36px;
+    border-radius: 16px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    box-shadow: 0 8px 32px rgba(26,58,92,0.18);
+  }
+
+  .header-icon {
+    font-size: 2.4rem;
+    background: rgba(255,255,255,0.15);
+    border-radius: 12px;
+    width: 60px; height: 60px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .header h1 { font-size: 1.5rem; font-weight: 800; }
+  .header p { font-size: 0.85rem; opacity: 0.75; margin-top: 4px; }
+
+  /* Stats row */
+  .stats {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+
+  .stat-card {
+    background: white;
+    border-radius: 12px;
+    padding: 16px 22px;
+    flex: 1;
+    min-width: 130px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .stat-icon { font-size: 1.6rem; }
+  .stat-num { font-size: 1.4rem; font-weight: 800; color: #1a3a5c; }
+  .stat-label { font-size: 0.75rem; color: #6b7c8d; }
+
+  /* Controls */
+  .controls {
+    background: white;
+    border-radius: 14px;
+    padding: 18px 22px;
+    margin-bottom: 20px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  }
+
+  .search-box {
+    flex: 1;
+    min-width: 200px;
+    border: 1.5px solid #d1dbe5;
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-family: 'Cairo', Arial, sans-serif;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-box:focus { border-color: #2d6a9f; }
+
+  .btn-add {
+    background: linear-gradient(135deg, #1a3a5c, #2d6a9f);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 22px;
+    font-family: 'Cairo', Arial, sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .btn-add:hover { opacity: 0.9; transform: translateY(-1px); }
+
+  /* Table */
+  .table-wrap {
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead tr {
+    background: linear-gradient(90deg, #1a3a5c 0%, #2d6a9f 100%);
+    color: white;
+  }
+
+  th {
+    padding: 16px 18px;
+    text-align: center;
+    font-size: 0.92rem;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+  }
+
+  td {
+    padding: 16px 18px;
+    text-align: center;
+    vertical-align: middle;
+    font-size: 0.88rem;
+    border-bottom: 1px solid #edf1f5;
+  }
+
+  tbody tr {
+    transition: background 0.15s;
+  }
+  tbody tr:hover { background: #f5f8fb; }
+  tbody tr:last-child td { border-bottom: none; }
+
+  /* Code */
+  .doc-code {
+    font-weight: 800;
+    color: #2d6a9f;
+    font-size: 0.85rem;
+    letter-spacing: 0.5px;
+    background: #eaf2fb;
+    padding: 4px 10px;
+    border-radius: 6px;
+    display: inline-block;
+  }
+
+  /* Document name */
+  .doc-name {
+    text-align: right;
+    font-weight: 600;
+    color: #1a2a3a;
+    line-height: 1.5;
+    font-size: 0.87rem;
+  }
+
+  .doc-sub {
+    font-size: 0.75rem;
+    color: #8a9bac;
+    font-weight: 400;
+    margin-top: 3px;
+  }
+
+  /* Entity */
+  .entity-badge {
+    background: #f0f4f8;
+    border: 1px solid #d8e3ec;
+    color: #3a5a7a;
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    display: inline-block;
+  }
+
+  /* Status */
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .status.required   { background: #fff4e5; color: #c47a00; }
+  .status.required .status-dot { background: #f5a623; }
+  .status.received   { background: #e8f7ee; color: #1a7a45; }
+  .status.received .status-dot { background: #27ae60; }
+  .status.pending    { background: #eef2ff; color: #3d5aeb; }
+  .status.pending .status-dot { background: #5b7cfc; }
+
+  /* Link button */
+  .btn-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(135deg, #1a3a5c, #2d6a9f);
+    color: white;
+    text-decoration: none;
+    padding: 9px 18px;
+    border-radius: 10px;
+    font-family: 'Cairo', Arial, sans-serif;
+    font-size: 0.83rem;
+    font-weight: 700;
+    transition: all 0.2s;
+    box-shadow: 0 3px 10px rgba(45,106,159,0.3);
+    white-space: nowrap;
+    cursor: pointer;
+    border: none;
+  }
+  .btn-link:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(45,106,159,0.4);
+    background: linear-gradient(135deg, #15304e, #245e8f);
+    color: white;
+    text-decoration: none;
+  }
+  .btn-link svg { flex-shrink: 0; }
+
+  .btn-no-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #f0f4f8;
+    color: #9aabb8;
+    border: 1.5px dashed #c5d3dd;
+    padding: 8px 16px;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    font-family: 'Cairo', Arial, sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-no-link:hover { background: #e3ecf5; color: #5a7a9a; border-color: #9ab5cc; }
+
+  /* Modal */
+  .modal-bg {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-bg.open { display: flex; }
+
+  .modal {
+    background: white;
+    border-radius: 18px;
+    padding: 32px;
+    width: 100%;
+    max-width: 520px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    position: relative;
+  }
+
+  .modal h2 {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: #1a3a5c;
+    margin-bottom: 22px;
+    border-bottom: 2px solid #edf1f5;
+    padding-bottom: 14px;
+  }
+
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #3a5a7a;
+    margin-bottom: 6px;
+  }
+
+  .field input, .field select {
+    width: 100%;
+    border: 1.5px solid #d1dbe5;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-family: 'Cairo', Arial, sans-serif;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+    direction: rtl;
+  }
+  .field input:focus, .field select:focus { border-color: #2d6a9f; }
+
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 22px;
+    justify-content: flex-start;
+  }
+
+  .btn-save {
+    background: linear-gradient(135deg, #1a3a5c, #2d6a9f);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 26px;
+    font-family: 'Cairo', Arial, sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    flex: 1;
+  }
+  .btn-cancel {
+    background: #f0f4f8;
+    color: #5a7a9a;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 20px;
+    font-family: 'Cairo', Arial, sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .close-modal {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    background: #f0f4f8;
+    border: none;
+    border-radius: 8px;
+    width: 32px; height: 32px;
+    font-size: 1.1rem;
+    cursor: pointer;
+    color: #5a7a9a;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #1a3a5c;
+    color: white;
+    padding: 14px 24px;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    font-family: 'Cairo', Arial, sans-serif;
+    transition: transform 0.3s ease;
+    z-index: 999;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  .empty-row td {
+    padding: 40px;
+    color: #9aabb8;
+    font-size: 0.9rem;
+  }
+
+  @media (max-width: 700px) {
+    th:nth-child(3), td:nth-child(3) { display: none; }
+    .header { padding: 18px; }
+    .header h1 { font-size: 1.1rem; }
+    td, th { padding: 12px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-icon">📂</div>
+  <div>
+    <h1>نظام إدارة الوثائق</h1>
+    <p>إدارة وثائق المؤسسة مع روابط مباشرة للاطلاع</p>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat-card">
+    <span class="stat-icon">📄</span>
+    <div>
+      <div class="stat-num" id="total-count">0</div>
+      <div class="stat-label">إجمالي الوثائق</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon">🔗</span>
+    <div>
+      <div class="stat-num" id="linked-count">0</div>
+      <div class="stat-label">وثائق مرتبطة برابط</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon">✅</span>
+    <div>
+      <div class="stat-num" id="received-count">0</div>
+      <div class="stat-label">تم الاستلام</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon">⏳</span>
+    <div>
+      <div class="stat-num" id="required-count">0</div>
+      <div class="stat-label">مطلوبة</div>
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <input class="search-box" type="text" id="search" placeholder="🔍  ابحث عن وثيقة أو كود أو جهة..." oninput="renderTable()">
+  <button class="btn-add" onclick="openModal()">＋ إضافة وثيقة</button>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>الكود</th>
+        <th>الوثيقة المطلوبة</th>
+        <th>الجهة المسؤولة</th>
+        <th>الحالة</th>
+        <th>استلام الوثيقة</th>
+      </tr>
+    </thead>
+    <tbody id="table-body"></tbody>
+  </table>
+</div>
+
+<!-- Add Modal -->
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <button class="close-modal" onclick="closeModal()">✕</button>
+    <h2>➕ إضافة وثيقة جديدة</h2>
+    <div class="field-group">
+      <div class="field">
+        <label>كود الوثيقة *</label>
+        <input type="text" id="f-code" placeholder="مثال: PASG4001">
+      </div>
+      <div class="field">
+        <label>اسم الوثيقة *</label>
+        <input type="text" id="f-name" placeholder="اسم الوثيقة أو القرار">
+      </div>
+      <div class="field">
+        <label>الجهة المسؤولة *</label>
+        <input type="text" id="f-entity" placeholder="مثال: عميد المعهد">
+      </div>
+      <div class="field">
+        <label>الحالة</label>
+        <select id="f-status">
+          <option value="required">مطلوبة</option>
+          <option value="received">تم الاستلام</option>
+          <option value="pending">قيد المعالجة</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>رابط الوثيقة (OneDrive / SharePoint)</label>
+        <input type="url" id="f-link" placeholder="https://...sharepoint.com/..." dir="ltr">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-save" onclick="saveDoc()">حفظ الوثيقة</button>
+      <button class="btn-cancel" onclick="closeModal()">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── Sample data ──────────────────────────────────────────────
+  let docs = [
+    {
+      code: "PASG4001",
+      name: "قرار تشكيل وحدة الدعم الأكاديمي ومهام واختصاصات الوحدة وفقاً لإطار تنظيمي لدعم الطلاب أكاديمياً ونفسياً وإجتماعياً.",
+      sub: "دورية: ___ · إلكتروني / ورق",
+      entity: "عميد المعهد",
+      status: "required",
+      link: ""
+    },
+    {
+      code: "PASG4002",
+      name: "خطة الدعم الأكاديمي للطلاب المتأخرين دراسياً",
+      sub: "دورية: سنوية · إلكتروني",
+      entity: "رئيس القسم",
+      status: "received",
+      link: "https://sharepoint.com/example-doc"
+    },
+    {
+      code: "PASG4003",
+      name: "تقرير متابعة الطلاب المنذرين أكاديمياً",
+      sub: "دورية: فصلية · إلكتروني / ورق",
+      entity: "المرشد الأكاديمي",
+      status: "pending",
+      link: ""
+    }
+  ];
+
+  // ── Render ───────────────────────────────────────────────────
+  function renderTable() {
+    const q = document.getElementById('search').value.trim().toLowerCase();
+    const tbody = document.getElementById('table-body');
+    const filtered = docs.filter(d =>
+      !q ||
+      d.code.toLowerCase().includes(q) ||
+      d.name.toLowerCase().includes(q) ||
+      d.entity.toLowerCase().includes(q)
+    );
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="5">لا توجد وثائق مطابقة للبحث</td></tr>`;
+      updateStats();
+      return;
+    }
+
+    tbody.innerHTML = filtered.map((d, i) => `
+      <tr>
+        <td><span class="doc-code">${d.code}</span></td>
+        <td>
+          <div class="doc-name">${d.name}</div>
+          ${d.sub ? `<div class="doc-sub">${d.sub}</div>` : ''}
+        </td>
+        <td><span class="entity-badge">${d.entity}</span></td>
+        <td>${statusBadge(d.status)}</td>
+        <td>${actionBtn(d, docs.indexOf(d))}</td>
+      </tr>
+    `).join('');
+    updateStats();
+  }
+
+  function statusBadge(s) {
+    const map = {
+      required: ['مطلوبة', 'required'],
+      received: ['تم الاستلام', 'received'],
+      pending:  ['قيد المعالجة', 'pending']
+    };
+    const [label, cls] = map[s] || ['غير محدد', 'pending'];
+    return `<span class="status ${cls}"><span class="status-dot"></span>${label}</span>`;
+  }
+
+  function actionBtn(d, idx) {
+    if (d.link) {
+      return `<a href="${d.link}" target="_blank" rel="noopener" class="btn-link">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+          <polyline points="15 3 21 3 21 9"/>
+          <line x1="10" y1="14" x2="21" y2="3"/>
+        </svg>
+        استلام الوثيقة
+      </a>`;
+    }
+    return `<button class="btn-no-link" onclick="addLink(${idx})">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+      </svg>
+      إضافة رابط
+    </button>`;
+  }
+
+  function updateStats() {
+    document.getElementById('total-count').textContent    = docs.length;
+    document.getElementById('linked-count').textContent   = docs.filter(d => d.link).length;
+    document.getElementById('received-count').textContent = docs.filter(d => d.status === 'received').length;
+    document.getElementById('required-count').textContent = docs.filter(d => d.status === 'required').length;
+  }
+
+  // ── Add link inline ──────────────────────────────────────────
+  function addLink(idx) {
+    const url = prompt('أدخل رابط الوثيقة (OneDrive / SharePoint):');
+    if (!url) return;
+    if (!url.startsWith('http')) { showToast('❌ الرابط غير صحيح، يجب أن يبدأ بـ https://'); return; }
+    docs[idx].link = url;
+    renderTable();
+    showToast('✅ تم إضافة الرابط بنجاح!');
+  }
+
+  // ── Modal ────────────────────────────────────────────────────
+  function openModal() {
+    document.getElementById('modal').classList.add('open');
+  }
+  function closeModal() {
+    document.getElementById('modal').classList.remove('open');
+    ['f-code','f-name','f-entity','f-link'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('f-status').value = 'required';
+  }
+
+  function saveDoc() {
+    const code   = document.getElementById('f-code').value.trim();
+    const name   = document.getElementById('f-name').value.trim();
+    const entity = document.getElementById('f-entity').value.trim();
+    const status = document.getElementById('f-status').value;
+    const link   = document.getElementById('f-link').value.trim();
+
+    if (!code || !name || !entity) { showToast('⚠️ يرجى ملء الحقول الإلزامية'); return; }
+    if (link && !link.startsWith('http')) { showToast('❌ الرابط غير صحيح'); return; }
+
+    docs.push({ code, name, sub: '', entity, status, link });
+    closeModal();
+    renderTable();
+    showToast('✅ تمت إضافة الوثيقة بنجاح!');
+  }
+
+  // ── Toast ────────────────────────────────────────────────────
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  // Close modal on bg click
+  document.getElementById('modal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  // Init
+  renderTable();
+</script>
+</body>
+</html>
